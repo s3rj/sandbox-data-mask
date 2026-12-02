@@ -59,6 +59,7 @@ private class SandboxDataMaskBatchTest {
             SELECT Status__c, Object_API_Name__c, Fields_Masked__c, Records_Processed__c, Records_Failed__c, Batch_Failures__c, Batch_Job_Id__c, Started__c, Finished__c, Error_Summary__c, Run_Group__c
             FROM Mask_Run__c
             WHERE Id = :runId
+            WITH SYSTEM_MODE
         ];
         Assert.areEqual('Completed', run.Status__c, 'run completed');
         Assert.areEqual(36, run.Run_Group__c.length(), 'run group recorded');
@@ -113,7 +114,7 @@ private class SandboxDataMaskBatchTest {
 
         Assert.areNotEqual('in@customer.test', [SELECT Email FROM Contact WHERE Id = :inScope.Id].Email, 'in-scope record masked');
         Assert.areEqual('out@customer.test', [SELECT Email FROM Contact WHERE Id = :outOfScope.Id].Email, 'out-of-scope record untouched');
-        Assert.areEqual(1, [SELECT Records_Processed__c FROM Mask_Run__c WHERE Id = :runId].Records_Processed__c.intValue(), 'one record processed');
+        Assert.areEqual(1, [SELECT Records_Processed__c FROM Mask_Run__c WHERE Id = :runId WITH SYSTEM_MODE].Records_Processed__c.intValue(), 'one record processed');
     }
 
     @IsTest
@@ -126,7 +127,7 @@ private class SandboxDataMaskBatchTest {
         } catch (OrgGuard.NotASandboxException e) {
             Assert.isTrue(e.getMessage().contains('not a sandbox'), 'refusal explained');
         }
-        Assert.areEqual(0, [SELECT COUNT() FROM Mask_Run__c WHERE CreatedDate = TODAY], 'nothing was queued');
+        Assert.areEqual(0, [SELECT COUNT() FROM Mask_Run__c WHERE CreatedDate = TODAY WITH SYSTEM_MODE], 'nothing was queued');
     }
 
     @IsTest
@@ -140,7 +141,7 @@ private class SandboxDataMaskBatchTest {
         } catch (MaskPlan.ConfigException e) {
             Assert.isTrue(e.getMessage().contains('Not_A_Field__c'), 'names the bad field');
         }
-        Assert.areEqual(0, [SELECT COUNT() FROM Mask_Run__c WHERE CreatedDate = TODAY], 'nothing was queued');
+        Assert.areEqual(0, [SELECT COUNT() FROM Mask_Run__c WHERE CreatedDate = TODAY WITH SYSTEM_MODE], 'nothing was queued');
     }
 
     @IsTest
@@ -168,7 +169,7 @@ private class SandboxDataMaskBatchTest {
         Test.stopTest();
 
         Assert.areEqual(1, runIds.size(), 'one run id per invocation');
-        Assert.areEqual('Completed', [SELECT Status__c FROM Mask_Run__c WHERE Id = :runIds[0]].Status__c, 'run completed');
+        Assert.areEqual('Completed', [SELECT Status__c FROM Mask_Run__c WHERE Id = :runIds[0] WITH SYSTEM_MODE].Status__c, 'run completed');
     }
 
     @IsTest

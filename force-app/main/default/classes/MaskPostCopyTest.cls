@@ -13,6 +13,6 @@ private class MaskPostCopyTest {
         Test.stopTest();
 
         Assert.areNotEqual('copied@customer.test', [SELECT Email FROM Contact WHERE Id = :copied.Id].Email, 'post-copy run masked the email');
-        Assert.areEqual(1, [SELECT COUNT() FROM Mask_Run__c WHERE Status__c = 'Completed'], 'the run was logged');
+        Assert.areEqual(1, [SELECT COUNT() FROM Mask_Run__c WHERE Status__c = 'Completed' WITH SYSTEM_MODE], 'the run was logged');
     }
 }

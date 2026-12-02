@@ -36,12 +36,12 @@ public with sharing class MaskCoverageAudit {
     /** Field types that hold personal data whatever they are called. */
     public static final Set<String> SENSITIVE_TYPES = new Set<String>{ 'EMAIL', 'PHONE', 'ENCRYPTEDSTRING' };
     /** Field types the audit looks at. Lookups, checkboxes, formulas, and ids are skipped. */
-    private static final Set<String> AUDITED_TYPES = new Set<String>{
+    public static final Set<String> AUDITED_TYPES = new Set<String>{
         'STRING', 'TEXTAREA', 'EMAIL', 'PHONE', 'URL', 'ENCRYPTEDSTRING', 'DATE', 'DATETIME', 'DOUBLE', 'CURRENCY', 'INTEGER', 'LONG', 'PERCENT', 'PICKLIST', 'MULTIPICKLIST'
     };
     private static final Set<String> SENSITIVE_CLASSIFICATIONS = new Set<String>{ 'Confidential', 'Restricted', 'MissionCritical' };
-    /** Single name tokens that suggest personal data. "name" alone is not one: Account.Name is a company. */
-    private static final Set<String> HINT_TOKENS = new Set<String>{
+    /** Single words in a field name that suggest personal data. "name" alone is not one: Account.Name is a company. */
+    private static final Set<String> HINT_WORDS = new Set<String>{
         'email', 'phone', 'mobile', 'fax', 'street', 'address', 'birthdate', 'birthday', 'dob', 'ssn', 'sin', 'nino', 'tin', 'passport',
         'license', 'licence', 'salary', 'income', 'iban', 'routing', 'swift', 'gender', 'ethnicity', 'religion', 'medical', 'diagnosis',
         'nickname', 'maiden', 'spouse', 'latitude', 'longitude'
@@ -128,18 +128,22 @@ public with sharing class MaskCoverageAudit {
         return reports;
     }
 
-    /** Why a field name suggests personal data (the token or phrase that matched), or null. */
-    @TestVisible
-    private static String nameHint(String fieldApiName) {
+    /** A field API name as lower-case words: Home_Address__c and HomeAddress both become "home address". */
+    public static String nameWords(String fieldApiName) {
         String bare = fieldApiName.removeEndIgnoreCase('__c').removeEndIgnoreCase('__pc');
-        String spaced = bare.replace('_', ' ')
+        return bare.replace('_', ' ')
             .replaceAll('([a-z0-9])([A-Z])', '$1 $2')
             .replaceAll('([A-Z]+)([A-Z][a-z])', '$1 $2')
             .toLowerCase()
             .normalizeSpace();
+    }
+
+    /** Why a field name suggests personal data (the word or phrase that matched), or null. */
+    public static String nameHint(String fieldApiName) {
+        String spaced = nameWords(fieldApiName);
         List<String> tokens = spaced.split(' ');
         for (String token : tokens) {
-            if (HINT_TOKENS.contains(token)) {
+            if (HINT_WORDS.contains(token)) {
                 return token;
             }
         }
@@ -152,7 +156,11 @@ public with sharing class MaskCoverageAudit {
         return null;
     }
 
-    private static String reasonFor(String objectApiName, String fieldApiName, String fieldType, Map<String, String> classifications) {
+    /**
+     * The signals that a field holds personal data: its type, what admins recorded on it in Setup, and its name.
+     * Empty when nothing suggests it. `classifications` comes from classificationsFor().
+     */
+    public static List<String> signalsFor(String objectApiName, String fieldApiName, String fieldType, Map<String, String> classifications) {
         List<String> reasons = new List<String>();
         if (fieldType == 'EMAIL') {
             reasons.add('Email field');
@@ -169,6 +177,11 @@ public with sharing class MaskCoverageAudit {
         if (nameMatch != null) {
             reasons.add('name suggests personal data ("' + nameMatch + '")');
         }
+        return reasons;
+    }
+
+    private static String reasonFor(String objectApiName, String fieldApiName, String fieldType, Map<String, String> classifications) {
+        List<String> reasons = signalsFor(objectApiName, fieldApiName, fieldType, classifications);
         if (reasons.isEmpty()) {
             return null;
         }
@@ -181,7 +194,7 @@ public with sharing class MaskCoverageAudit {
     /** Lower-cased "object.field" -> what admins recorded on the field in Setup, for the objects given. */
     // FieldDefinition takes one entity filter plus one more condition and no OR, so two bounded queries per chunk of objects.
     @SuppressWarnings('PMD.OperationWithLimitsInLoop')
-    private static Map<String, String> classificationsFor(Set<String> objectApiNames) {
+    public static Map<String, String> classificationsFor(Set<String> objectApiNames) {
         Map<String, String> reasons = new Map<String, String>();
         List<String> names = new List<String>(objectApiNames);
         for (Integer start = 0; start < names.size(); start += OBJECTS_PER_QUERY) {
@@ -193,6 +206,7 @@ public with sharing class MaskCoverageAudit {
                 SELECT EntityDefinition.QualifiedApiName, QualifiedApiName, ComplianceGroup
                 FROM FieldDefinition
                 WHERE EntityDefinition.QualifiedApiName IN :chunk AND ComplianceGroup != null
+                WITH SYSTEM_MODE
             ]) {
                 reasons.put(key(def), 'compliance categorization ' + def.ComplianceGroup.replace(';', ', '));
             }
@@ -200,6 +214,7 @@ public with sharing class MaskCoverageAudit {
                 SELECT EntityDefinition.QualifiedApiName, QualifiedApiName, SecurityClassification
                 FROM FieldDefinition
                 WHERE EntityDefinition.QualifiedApiName IN :chunk AND SecurityClassification != null
+                WITH SYSTEM_MODE
             ]) {
                 if (!SENSITIVE_CLASSIFICATIONS.contains(def.SecurityClassification)) {
                     continue;
@@ -240,7 +255,7 @@ public with sharing class MaskCoverageAudit {
         return names;
     }
 
-    private static String typeLabel(String fieldType) {
+    public static String typeLabel(String fieldType) {
         switch on fieldType {
             when 'STRING' {
                 return 'Text';

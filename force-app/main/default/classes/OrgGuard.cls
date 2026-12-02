@@ -15,7 +15,7 @@ public with sharing class OrgGuard {
             return isSandboxOverride;
         }
         if (cached == null) {
-            cached = [SELECT IsSandbox FROM Organization LIMIT 1].IsSandbox;
+            cached = [SELECT IsSandbox FROM Organization WITH SYSTEM_MODE LIMIT 1].IsSandbox;
         }
         return cached;
     }

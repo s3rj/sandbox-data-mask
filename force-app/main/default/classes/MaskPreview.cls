@@ -21,7 +21,10 @@ public with sharing class MaskPreview {
         }
     }
 
-    /** One row per record per rule for the first `sampleSize` records in the object's scope. Nothing is written. */
+    /**
+     * One row per record per rule for the first `sampleSize` records in the object's scope. Nothing is written.
+     * The query runs in system mode, like the batch's, so the preview shows every field the run will mask.
+     */
     // Same admin-managed, describe-validated query as the batch; the only addition is the LIMIT.
     @SuppressWarnings('PMD.ApexSOQLInjection')
     public static List<Row> preview(String objectApiName, Integer sampleSize) {
@@ -31,7 +34,7 @@ public with sharing class MaskPreview {
         Masker masker = new Masker(step, SandboxDataMaskRunner.resolveSalt(), fieldLengths);
         Integer sample = sampleSize == null || sampleSize < 1 ? DEFAULT_SAMPLE : Math.min(sampleSize, MAX_SAMPLE);
         List<Row> rows = new List<Row>();
-        for (SObject record : Database.query(step.soql() + ' LIMIT ' + sample)) {
+        for (SObject record : Database.query(step.soql() + ' LIMIT ' + sample, AccessLevel.SYSTEM_MODE)) {
             Map<String, Object> masked = masker.maskedValues(record);
             for (MaskRule rule : step.rules) {
                 Object before = record.get(rule.fieldApiName);

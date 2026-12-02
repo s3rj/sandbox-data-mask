@@ -42,6 +42,18 @@ public with sharing class Masker {
         }
     }
 
+    /**
+     * How masked records are saved, by the batch and by the rehearsal alike: partial success, so one bad record
+     * does not fail its neighbours, and duplicate rules allowed to save, because masked names and emails collide
+     * with them by design.
+     */
+    public static Database.DMLOptions saveOptions() {
+        Database.DMLOptions options = new Database.DMLOptions();
+        options.optAllOrNone = false;
+        options.duplicateRuleHeader.allowSave = true;
+        return options;
+    }
+
     public static Boolean isBlank(Object value) {
         return value == null || (value instanceof String && String.isBlank((String) value));
     }

@@ -53,14 +53,11 @@ public with sharing class SandboxDataMaskRunner {
         if (String.isNotBlank(settings.Salt__c)) {
             return settings.Salt__c;
         }
-        if (!Schema.sObjectType.Mask_Settings__c.isCreateable() || !Schema.sObjectType.Mask_Settings__c.isUpdateable()) {
-            throw new MaskRunException('You need access to Mask Settings so the org salt can be generated.');
-        }
         settings.Salt__c = EncodingUtil.convertToHex(Crypto.generateAesKey(128));
         if (settings.Id == null) {
             settings.SetupOwnerId = UserInfo.getOrganizationId();
         }
-        upsert settings;
+        upsert as system settings; // whoever starts the first run, the post-copy hook's Automated Process user included
         return settings.Salt__c;
     }
 
