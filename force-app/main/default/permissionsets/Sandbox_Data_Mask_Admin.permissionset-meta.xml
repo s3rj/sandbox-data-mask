@@ -9,11 +9,19 @@
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
+        <apexClass>MaskAutomationInventory</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
         <apexClass>MaskContext</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
         <apexClass>MaskCoverageAudit</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>MaskFieldCatalog</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
@@ -29,6 +37,10 @@
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
+        <apexClass>MaskRehearsal</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
         <apexClass>MaskRule</apexClass>
         <enabled>true</enabled>
     </classAccesses>
@@ -37,11 +49,19 @@
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
+        <apexClass>MaskRuleWriter</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
         <apexClass>MaskRunLog</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
         <apexClass>MaskRunNotifier</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>MaskSetupController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
@@ -76,7 +96,7 @@
         <enabled>true</enabled>
         <name>Mask_Settings__c</name>
     </customSettingAccesses>
-    <description>Run the sandbox data mask (Apex, Flow, or post-copy) and review Mask Run records.</description>
+    <description>Set up Mask Rules on the Mask Setup tab, rehearse and run the sandbox data mask (Apex, Flow, or post-copy), and review Mask Run records. Saving rules also needs Customize Application.</description>
     <fieldPermissions>
         <editable>true</editable>
         <field>Mask_Run__c.Batch_Failures__c</field>
@@ -145,6 +165,10 @@
     </objectPermissions>
     <tabSettings>
         <tab>Mask_Run__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Mask_Setup</tab>
         <visibility>Visible</visibility>
     </tabSettings>
 </PermissionSet>

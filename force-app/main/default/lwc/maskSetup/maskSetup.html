@@ -1,0 +1,218 @@
+<template>
+    <lightning-card title="Mask Setup" icon-name="custom:custom67">
+        <lightning-button-group slot="actions">
+            <lightning-button label={selectSuggestedLabel} onclick={handleSelectSuggested} disabled={selectSuggestedDisabled}></lightning-button>
+            <lightning-button label="Discard changes" onclick={handleDiscard} disabled={discardDisabled}></lightning-button>
+            <lightning-button variant="brand" label={saveLabel} onclick={handleSave} disabled={saveDisabled}></lightning-button>
+        </lightning-button-group>
+
+        <div class="slds-var-p-horizontal_medium">
+            <p class="slds-text-color_weak slds-var-m-bottom_small">
+                Tick the fields to mask. Fields that look like personal data, by their type, their name, or the compliance categorization
+                recorded on them, are flagged with a strategy already chosen. Saving creates or updates the Mask Rule records; unticking a
+                field switches its rule off without deleting it.
+            </p>
+
+            <template lwc:if={error}>
+                <div class="slds-notify slds-notify_alert slds-alert_error slds-var-m-bottom_small" role="alert">
+                    <span>{error}</span>
+                </div>
+            </template>
+
+            <lightning-layout multiple-rows vertical-align="end" class="slds-var-m-bottom_small">
+                <lightning-layout-item size="12" medium-device-size="3" padding="horizontal-small">
+                    <lightning-combobox
+                        label="Object"
+                        value={objectApiName}
+                        options={objectOptions}
+                        onchange={handleObjectChange}
+                        disabled={busy}
+                    ></lightning-combobox>
+                </lightning-layout-item>
+                <lightning-layout-item size="12" medium-device-size="2" padding="horizontal-small">
+                    <lightning-input
+                        label="Or open by API name"
+                        placeholder="Opportunity"
+                        value={otherObject}
+                        onchange={handleOtherObject}
+                        oncommit={handleOtherObjectCommit}
+                        disabled={busy}
+                    ></lightning-input>
+                </lightning-layout-item>
+                <lightning-layout-item size="12" medium-device-size="2" padding="horizontal-small">
+                    <lightning-input type="search" label="Find a field" value={search} onchange={handleSearch}></lightning-input>
+                </lightning-layout-item>
+                <lightning-layout-item size="12" medium-device-size="5" padding="horizontal-small">
+                    <div class="filters">
+                        <lightning-radio-group
+                            type="button"
+                            label="Show"
+                            options={viewOptions}
+                            value={view}
+                            onchange={handleView}
+                        ></lightning-radio-group>
+                        <lightning-input
+                            type="checkbox"
+                            label="Custom fields only"
+                            checked={customOnly}
+                            onchange={handleCustomOnly}
+                            class="custom-only"
+                        ></lightning-input>
+                    </div>
+                </lightning-layout-item>
+            </lightning-layout>
+
+            <p class="slds-text-title slds-var-m-bottom_x-small" data-id="summary">{summary}</p>
+
+            <div class="table-wrap">
+                <template lwc:if={loading}>
+                    <lightning-spinner alternative-text="Loading fields" size="small"></lightning-spinner>
+                </template>
+                <table class="slds-table slds-table_bordered slds-table_fixed-layout" aria-label="Fields that can be masked">
+                    <thead>
+                        <tr class="slds-line-height_reset">
+                            <th scope="col" class="col-check"><span class="slds-assistive-text">Mask</span></th>
+                            <th scope="col" class="col-field"><div class="slds-truncate" title="Field">Field</div></th>
+                            <th scope="col" class="col-type"><div class="slds-truncate" title="Type">Type</div></th>
+                            <th scope="col"><div class="slds-truncate" title="Why it is flagged">Why it is flagged</div></th>
+                            <th scope="col" class="col-strategy"><div class="slds-truncate" title="Strategy">Strategy</div></th>
+                            <th scope="col" class="col-status"><div class="slds-truncate" title="Rule">Rule</div></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template for:each={rows} for:item="row">
+                            <tr key={row.apiName} class={row.rowClass} data-field={row.apiName}>
+                                <td class="col-check">
+                                    <input
+                                        type="checkbox"
+                                        data-field={row.apiName}
+                                        checked={row.selected}
+                                        disabled={row.notMaskable}
+                                        aria-label={row.checkboxLabel}
+                                        onchange={handleToggle}
+                                    />
+                                </td>
+                                <th scope="row" class="col-field">
+                                    <div class="slds-truncate" title={row.label}>{row.label}</div>
+                                    <div class="slds-truncate slds-text-body_small slds-text-color_weak" title={row.apiName}>{row.apiName}</div>
+                                </th>
+                                <td class="col-type"><div class="slds-truncate" title={row.typeLabel}>{row.typeLabel}</div></td>
+                                <td><div class="slds-cell-wrap slds-text-body_small">{row.signals}</div></td>
+                                <td class="col-strategy">
+                                    <template lwc:if={row.notMaskable}>
+                                        <span class="slds-text-color_weak">—</span>
+                                    </template>
+                                    <template lwc:else>
+                                        <div class="slds-select_container">
+                                            <select
+                                                class="slds-select"
+                                                data-field={row.apiName}
+                                                aria-label={row.strategyLabel}
+                                                disabled={row.strategyDisabled}
+                                                onchange={handleStrategy}
+                                            >
+                                                <template for:each={row.strategyOptions} for:item="option">
+                                                    <option key={option.value} value={option.value} selected={option.selected}>{option.label}</option>
+                                                </template>
+                                            </select>
+                                        </div>
+                                        <template lwc:if={row.showFixed}>
+                                            <input
+                                                type="text"
+                                                class="slds-input slds-var-m-top_xx-small"
+                                                data-field={row.apiName}
+                                                value={row.fixedValue}
+                                                placeholder="Blank clears the field"
+                                                aria-label={row.fixedLabel}
+                                                maxlength="255"
+                                                onchange={handleFixedValue}
+                                            />
+                                        </template>
+                                    </template>
+                                </td>
+                                <td class="col-status">
+                                    <template lwc:if={row.hasStatus}>
+                                        <span class={row.statusClass}>{row.status}</span>
+                                    </template>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+                <template lwc:if={noRows}>
+                    <p class="slds-var-p-around_medium slds-text-color_weak">No fields match.</p>
+                </template>
+            </div>
+        </div>
+
+        <div class="slds-var-p-around_medium slds-var-m-top_medium slds-border_top">
+            <h2 class="slds-text-heading_small slds-var-m-bottom_xx-small">Rehearse before you run</h2>
+            <p class="slds-text-color_weak slds-var-m-bottom_small" data-id="rehearse-hint">{rehearseHint}</p>
+            <div class="rehearse-controls">
+                <lightning-input
+                    type="number"
+                    label="Records to sample"
+                    value={sampleSize}
+                    min="1"
+                    max={maxSample}
+                    onchange={handleSampleSize}
+                    disabled={rehearseDisabled}
+                    class="sample"
+                ></lightning-input>
+                <lightning-button
+                    label="Rehearse"
+                    icon-name="utility:preview"
+                    onclick={handleRehearse}
+                    disabled={rehearseDisabled}
+                    class="slds-var-m-left_small"
+                ></lightning-button>
+                <template lwc:if={rehearsing}>
+                    <span class="slds-var-m-left_small slds-text-color_weak">Masking, saving, and rolling back…</span>
+                </template>
+            </div>
+
+            <template lwc:if={rehearsalView}>
+                <div class={rehearsalView.boxClass} data-id="rehearsal">
+                    <p class="slds-text-heading_small">
+                        <lightning-icon icon-name={rehearsalView.icon} variant={rehearsalView.variant} size="small" class="slds-var-m-right_x-small"></lightning-icon>
+                        {rehearsalView.headline}
+                    </p>
+                    <p class="slds-text-body_small slds-text-color_weak slds-var-m-top_xx-small">Nothing was kept: every save was rolled back.</p>
+
+                    <template lwc:if={rehearsalView.hasFailures}>
+                        <ul class="slds-var-m-top_small">
+                            <template for:each={rehearsalView.failures} for:item="failure">
+                                <li key={failure.key} class="failure">
+                                    <p><strong>{failure.title}</strong> <span class="slds-badge slds-var-m-left_x-small">{failure.origin}</span></p>
+                                    <p>{failure.message} <a href={failure.exampleUrl} target="_blank">Open an example</a></p>
+                                    <template lwc:if={failure.advice}>
+                                        <p class="advice">{failure.advice}</p>
+                                    </template>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+
+                    <p class="slds-text-title slds-var-m-top_small">{rehearsalView.automationHeading}</p>
+                    <template lwc:if={rehearsalView.hasAutomation}>
+                        <ul class="slds-list_dotted">
+                            <template for:each={rehearsalView.automation} for:item="item">
+                                <li key={item.key}>{item.text}</li>
+                            </template>
+                        </ul>
+                        <p class="slds-text-body_small slds-text-color_weak">
+                            A rehearsal shows what rejects a masked record. These also run on the ones that are accepted: check that none of them
+                            emails, texts, or syncs the fake values somewhere they should not go.
+                        </p>
+                    </template>
+                    <template lwc:elseif={rehearsalView.automationNote}>
+                        <p class="slds-text-body_small">{rehearsalView.automationNote}</p>
+                    </template>
+                    <template lwc:else>
+                        <p class="slds-text-body_small">No active record-triggered flows or Apex triggers.</p>
+                    </template>
+                </div>
+            </template>
+        </div>
+    </lightning-card>
+</template>
