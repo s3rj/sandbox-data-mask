@@ -8,14 +8,18 @@
     <rule ref="category/apex/bestpractices.xml">
         <!-- Tests run as the deploying admin on purpose; there is no second persona to model. -->
         <exclude name="ApexUnitTestClassShouldHaveRunAs"/>
+        <!-- RunRelevantTests and the @IsTest(testFor / critical) modifiers it relies on are still Beta in API 68.0.
+             This project deploys with RunLocalTests and does not ask an adopting org to opt into a beta. -->
+        <exclude name="ApexUnitTestClassShouldHaveRunRelevantTestsAnnotation"/>
     </rule>
     <rule ref="category/apex/errorprone.xml"/>
     <rule ref="category/apex/performance.xml"/>
     <rule ref="category/apex/security.xml">
-        <!-- The point of the tool is to rewrite every record of the configured objects. Object and field
+        <!-- The point of the tool is to rewrite every record of the configured objects, whoever starts the run,
+             the platform's Automated Process user after a refresh included. Every database operation therefore
+             declares system mode explicitly (the default since API 67.0 is user mode). Object and field
              updateability are checked against the describe in MaskPlan.validateStep() before any batch is
-             queued, and the Mask Run and Mask Settings DML check CRUD explicitly; field-level security is
-             deliberately not applied to the masked fields. -->
+             queued; the sandbox guard and Apex class access are the access control. -->
         <exclude name="ApexCRUDViolation"/>
     </rule>
 </ruleset>
